@@ -13,6 +13,7 @@
     * topic 可以使来自不同源头的消息能够到达同一个队列
     * headers 不常用
 * vhost
+
  ```
  rabbitmqctl add_vhost testvh
  rabbitmqctl list_vhosts
@@ -23,13 +24,15 @@
   * 发送到持久化的exchange中
   * 到达持久化的queue
 
-
 * docker
   
  ```Bash
- docker run -d --hostname my-rabbit --name rabbit -p 15672:15672 -e RABBITMQ_ERLANG_COOKIE='secret' rabbitmq:3-management
+  docker run -d --hostname my-rabbit --name rabbit -p 15672:15672 -p 5672:5672 -e RABBITMQ_ERLANG_COOKIE='secret' rabbitmq:3-management
   
  docker run -it --rm --link rabbit:my-rabbit -e RABBITMQ_ERLANG_COOKIE='secret' -e RABBIT MQ_NODENAME=rabbit@my-rabbit rabbitmq bash
 
  rabbitmqctl list_users
 ```
+* hello
+
+<script src="https://gist.github.com/zzstdy/41d65444d6eb2f32e3b8dab0c70e51a2.js"></script>
