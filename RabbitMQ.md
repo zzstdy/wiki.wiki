@@ -34,5 +34,95 @@
  rabbitmqctl list_users
 ```
 * hello
+publisher
+```
+package main
 
-<script src="https://gist.github.com/zzstdy/41d65444d6eb2f32e3b8dab0c70e51a2.js"></script>
+import (
+	"github.com/streadway/amqp"
+	"log"
+)
+
+func main() {
+	// 连接到rabbit
+	conn, err := amqp.Dial("amqp://guest:guest@192.168.99.100:5672")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer conn.Close()
+	// 获取channel
+	ch, err := conn.Channel()
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer ch.Close()
+	// 声明exchange
+	err = ch.ExchangeDeclare("hello-exchange", "direct", true, false, false, false, nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+	// 创建一个纯文本消息
+	msg := amqp.Publishing{
+		ContentType: "text/plain",
+		Body:        []byte("Hello")}
+	// 发布消息
+	err = ch.Publish("hello-exchange",
+		"hola", //routing key
+		false, false, msg)
+	if err != nil {
+		log.Fatal(err)
+	}
+}
+
+```
+consumer
+```
+package main
+
+import (
+	"github.com/streadway/amqp"
+	"log"
+)
+
+func main() {
+	// 连接
+	conn, err := amqp.Dial("amqp://guest:guest@192.168.99.100:5672")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer conn.Close()
+	// 获取channel
+	ch, err := conn.Channel()
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer ch.Close()
+	// 声明exchange
+	err = ch.ExchangeDeclare("hello-exchange", "direct", true, false, false, false, nil)
+	// 声明queue
+	q, err := ch.QueueDeclare("hello-queue", false, false, false, false, nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+	// 通过routing key "hola"将exchange和key绑定起来
+	err = ch.QueueBind("hello-queue", "hola", "hello-exchange", false, nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Println(q)
+
+	msgs, err := ch.Consume("hello-queue", "", true, false, false, false, nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+	sign := make(chan bool)
+	go func() {
+		for msg := range msgs {
+			log.Printf("Received a message: %s", msg.Body)
+		}
+	}()
+	log.Printf(" [*] Waiting for messages. To exit press CTRL+C")
+	<-sign
+}
+```
+
