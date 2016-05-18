@@ -10,4 +10,4 @@ systemctl enable docker.service #设置开机启动
 * run `docker help run` 关键参数 -d -m(如10m 1g) -v --restart(no, on-failure, always)
 * docker images 和 ps中的 filter参数 在[docker command reference](https://docs.docker.com/engine/reference/commandline/images/)可以查看具体内容
 
-* 清理none镜像 `docker rmi $(docker images -f "dangling=true" -q)`
+* 清理untagged镜像(none镜像) `docker rmi $(docker images -f "dangling=true" -q)`
