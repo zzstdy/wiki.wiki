@@ -7,5 +7,7 @@
 * [[Logstash]]
 * [[MySQL]]
 
+* [[Spark]]
+
 
 * [[RegExp]]
