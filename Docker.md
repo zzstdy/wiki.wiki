@@ -17,3 +17,6 @@ systemctl enable docker.service #设置开机启动
 ## 容器监控工具
  * [cAdvisor](https://github.com/google/cadvisor)
  * [Prometheus](https://prometheus.io/)
+
+## 编排与部署
+ *  [docker compose](https://docs.docker.com/compose/install/)
