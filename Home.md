@@ -6,6 +6,7 @@
 * [[Neo4j]]
 * [[Logstash]]
 * [[MySQL]]
+* [[Zabbix]]
 
 * [[Spark]]
 
