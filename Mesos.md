@@ -103,6 +103,34 @@ cd /etc/mesos-slave
 echo 'docker,mesos' > containerizers
 systemctl restart mesos-slave
 docker pull nginx
+
+systemctl enable marathon
+systemctl start marathon
+# marathon启 动的时候会读取/etc/mesos/zk配置文件，通过Zookeeper来找到Mesos Master
 ```
+在marathon web页面http://192.168.61.11:8080/创建Application，json输入模式
+```
+{
+        "id":"nginx",
+        "cpus":0.2,
+        "mem":32.0,
+        "instances": 1,
+        "constraints": [["hostname", "UNIQUE",""]],
+        "container": {
+        "type":"DOCKER",
+        "docker": {
+        "image": "nginx",
+        "network": "BRIDGE",
+        "portMappings": [{"containerPort": 80, "hostPort": 0,"servicePort": 0, "protocol": "tcp" }]
+                }
+        }
+}
+```
+或者直接调用marathon的webapi
+```
+curl -X POST http://192.168.61.11:8080/v2/apps-d @nginx.json \
+-H "Content-type: application/json"
+```
+
 
 
