@@ -111,19 +111,49 @@ systemctl start marathon
 在marathon web页面http://192.168.61.11:8080/创建Application，json输入模式
 ```
 {
-        "id":"nginx",
-        "cpus":0.2,
-        "mem":32.0,
-        "instances": 1,
-        "constraints": [["hostname", "UNIQUE",""]],
-        "container": {
-        "type":"DOCKER",
-        "docker": {
-        "image": "nginx",
-        "network": "BRIDGE",
-        "portMappings": [{"containerPort": 80, "hostPort": 0,"servicePort": 0, "protocol": "tcp" }]
-                }
+  "id": "/srv/sms",
+  "cmd": null,
+  "cpus": 0.2,
+  "mem": 32,
+  "disk": 0,
+  "instances": 1,
+  "constraints": [
+    [
+      "hostname",
+      "UNIQUE",
+      ""
+    ]
+  ],
+  "container": {
+    "type": "DOCKER",
+    "docker": {
+      "image": "nginx",
+      "network": "BRIDGE",
+      "portMappings": [
+        {
+          "containerPort": 80,
+          "hostPort": 0,
+          "servicePort": 0,
+          "protocol": "tcp"
         }
+      ],
+      "parameters": []
+    },
+    "volumes": []
+  },
+  "env": {},
+  "labels": {},
+  "healthChecks": [
+    {
+      "protocol": "HTTP",
+      "path": "/",
+      "portIndex": 0,
+      "gracePeriodSeconds": 300,
+      "intervalSeconds": 60,
+      "timeoutSeconds": 20,
+      "maxConsecutiveFailures": 3
+    }
+  ]
 }
 ```
 或者直接调用marathon的webapi
@@ -131,6 +161,102 @@ systemctl start marathon
 curl -X POST http://192.168.61.11:8080/v2/apps-d @nginx.json \
 -H "Content-type: application/json"
 ```
+
+## Mesos服务发现与负载均衡
+
+Marathon-lb既是一个服务发现工具，也是负载均衡工具，它集成了haproxy，自动获取各个app的信息，为每一组app生成haproxy配置
+Marathon-lb运行时绑定在各组app定义的服务端口（servicePort，如果app不定义servicePort，marathon会随机分配端口号）上，可以通过marathon-lb所在节点的相关服务端口访问各组app。
+```
+docker pull mesosphere/marathon-lb:v1.4.2
+#docker命令启动
+docker run -d --privileged -e PORTS=9090 --net=host mesosphere/marathon-lb:v1.4.2 sse -m http://192.168.61.11:8080 --group external
+#marathon启动
+{
+  "id": "marathon-lb",
+  "cmd": null,
+  "cpus": 0.5,
+  "mem": 256,
+  "disk": 0,
+  "instances": 1,
+  "constraints": [
+    [
+      "hostname",
+      "UNIQUE"
+    ]
+  ],
+  "container": {
+    "type": "DOCKER",
+    "docker": {
+      "image": "mesosphere/marathon-lb:v1.4.2",
+      "privileged": true,
+      "network": "HOST",
+      "parameters": []
+    },
+    "volumes": []
+  },
+  "args": [
+    "sse",
+    "-m",
+    "http://192.168.61.11:8080",
+    "--group",
+    "external",
+"--group",
+    "sms"
+  ],
+  "healthChecks": [
+  ]
+}
+
+{
+  "id": "/srv/sms",
+  "cmd": null,
+  "cpus": 0.2,
+  "mem": 32,
+  "disk": 0,
+  "instances": 1,
+  "constraints": [
+    [
+      "hostname",
+      "UNIQUE",
+      ""
+    ]
+  ],
+  "container": {
+    "type": "DOCKER",
+    "docker": {
+      "image": "nginx",
+      "network": "BRIDGE",
+      "portMappings": [
+        {
+          "containerPort": 80,
+          "hostPort": 0,
+          "servicePort": 17936,
+          "protocol": "tcp"
+        }
+      ],
+      "parameters": []
+    },
+    "volumes": []
+  },
+  "env": {},
+  "labels": {
+    "HAPROXY_GROUP": "sms"
+  },
+  "healthChecks": [
+    {
+      "protocol": "HTTP",
+      "path": "/",
+      "portIndex": 0,
+      "gracePeriodSeconds": 300,
+      "intervalSeconds": 60,
+      "timeoutSeconds": 20,
+      "maxConsecutiveFailures": 3
+    }
+  ]
+}
+```
+
+
 
 
 
