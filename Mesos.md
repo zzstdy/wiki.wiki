@@ -1,14 +1,12 @@
 ## 安装
 
 ### 安装环境
-
 CentOS7
 * mesos1 192.168.61.11, zk1 
 * mesos2 192.168.61.12, zk2
 * mesos3 192.168.61.13, zk3
 
 ### ZooKeeper
-
 ```
 useradd zookeeper
 su zookeeper
@@ -59,5 +57,45 @@ systemctl start zookeeper
 systemctl status -l zookeeper
 # 查看各节点zk的状态
  /home/zookeeper/zookeeper-3.4.9/bin/zkServer.sh status
+# 查看log
+ tail /home/zookeeper/data/zookeeper.out
 ```
+
+### Mesos
+```
+#安装Mesosphere仓库
+rpm -Uvh http://repos.mesosphere.com/el/7/noarch/RPMS/mesosphere-el-repo-7-1.noarch.rpm
+#安装mesos master,slave和marathon
+yum -y install mesos marathon
+#临时禁用开机启动,配置好后再开启
+systemctl disable mesos-master mesos-slave marathon
+# mesos相关的配置文件在以下几个目录里
+cd /etc/mesos
+vi zk
+zk://192.168.61.11:2181,192.168.61.12:2181,192.168.61.13:2181/mesos
+cd /etc/mesos-master
+echo "erich-cluster" > cluster #集群名称
+echo 2 > quorum #设定原则是超过Mesos master节点数的一半,这里3个master节点，故设置为2。如果只启动一个master测试,可先设置为1
+cat workdir #mesos的工作目录
+echo "192.168.61.11" > ip  //设置master ip，分别在各个节点设置
+echo "mesos1" > hostname   //设置master hostname
+cd /etc/mesos-slave
+cat workdir 
+echo "192.168.61.11" > ip 
+#启动master和slave
+systemctl start mesos-master
+systemctl start mesos-slave
+#开机启动
+systemctl enable mesos-master mesos-slave
+# 日志在/var/log/mesos目录下
+# 被选举为master的主机上可查看mesos的web界面 http://192.168.61.xx:5050/
+# 运行第一个mesos任务，并可在web界面查看
+MASTER=$(mesos-resolve `cat /etc/mesos/zk`)
+mesos-execute --master=$MASTER --name="cluster-test" --command="sleep 60"
+```
+
+### 使用marathon运行dockerrongqi
+
+安装[[Docker]]
+
 
