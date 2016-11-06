@@ -94,8 +94,15 @@ MASTER=$(mesos-resolve `cat /etc/mesos/zk`)
 mesos-execute --master=$MASTER --name="cluster-test" --command="sleep 60"
 ```
 
-### 使用marathon运行dockerrongqi
+### 使用marathon运行docker容器
 
 安装[[Docker]]
+
+```
+cd /etc/mesos-slave
+echo 'docker,mesos' > containerizers
+systemctl restart mesos-slave
+docker pull nginx
+```
 
 
