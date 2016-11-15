@@ -1,5 +1,6 @@
 # Home
 
+* [[CentOS]]
 * [[Mesos]]
 * [[RabbitMQ]]
 * [[Docker]]
